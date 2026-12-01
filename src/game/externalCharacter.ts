@@ -15,8 +15,8 @@ export const EXTERNAL_CHARACTER_CONFIG = {
    * Its AnimationClip is extracted & retargeted onto the primary GLB character's AnimationMixer.
    */
   animationSourceCandidates: [
-    'fast run (2).fbx',
     'Fast Run (2).fbx',
+    'fast run (2).fbx',
     'Running.fbx',
   ] as readonly string[],
   /** Normalized standing height in meters */
@@ -65,7 +65,7 @@ const _box = new THREE.Box3();
 const _size = new THREE.Vector3();
 const _center = new THREE.Vector3();
 
-/** Sketchfab / Cyber character bone names -> Mixamo bone names */
+/** Sketchfab / Cyber character sanitized GLTF bone names -> Mixamo bone names */
 const CYBER_TO_MIXAMO_BONES: ReadonlyArray<readonly [string, string]> = [
   ['hips_00', 'mixamorigHips'],
   ['spine1_01', 'mixamorigSpine'],
@@ -73,52 +73,52 @@ const CYBER_TO_MIXAMO_BONES: ReadonlyArray<readonly [string, string]> = [
   ['spine3_03', 'mixamorigSpine2'],
   ['neck_04', 'mixamorigNeck'],
   ['head_05', 'mixamorigHead'],
-  ['l shoulder_027', 'mixamorigLeftShoulder'],
-  ['l arm_028', 'mixamorigLeftArm'],
-  ['l forearm_029', 'mixamorigLeftForeArm'],
-  ['l hand_030', 'mixamorigLeftHand'],
-  ['l thumb1_031', 'mixamorigLeftHandThumb1'],
-  ['l thumb2_032', 'mixamorigLeftHandThumb2'],
-  ['l thumb3_033', 'mixamorigLeftHandThumb3'],
-  ['l index1_043', 'mixamorigLeftHandIndex1'],
-  ['l index2_044', 'mixamorigLeftHandIndex2'],
-  ['l index3_045', 'mixamorigLeftHandIndex3'],
-  ['l middle1_040', 'mixamorigLeftHandMiddle1'],
-  ['l middle2_041', 'mixamorigLeftHandMiddle2'],
-  ['l middle3_042', 'mixamorigLeftHandMiddle3'],
-  ['l ring1_037', 'mixamorigLeftHandRing1'],
-  ['l ring2_038', 'mixamorigLeftHandRing2'],
-  ['l ring3_039', 'mixamorigLeftHandRing3'],
-  ['l pinky1_034', 'mixamorigLeftHandPinky1'],
-  ['l pinky2_035', 'mixamorigLeftHandPinky2'],
-  ['l pinky3_036', 'mixamorigLeftHandPinky3'],
-  ['r shoulder_08', 'mixamorigRightShoulder'],
-  ['r arm_09', 'mixamorigRightArm'],
-  ['r forearm_010', 'mixamorigRightForeArm'],
-  ['r hand_011', 'mixamorigRightHand'],
-  ['r thumb1_012', 'mixamorigRightHandThumb1'],
-  ['r thumb2_013', 'mixamorigRightHandThumb2'],
-  ['r thumb3_014', 'mixamorigRightHandThumb3'],
-  ['r index1_015', 'mixamorigRightHandIndex1'],
-  ['r index2_016', 'mixamorigRightHandIndex2'],
-  ['r index3_017', 'mixamorigRightHandIndex3'],
-  ['r middle1_018', 'mixamorigRightHandMiddle1'],
-  ['r middle2_019', 'mixamorigRightHandMiddle2'],
-  ['r middle3_020', 'mixamorigRightHandMiddle3'],
-  ['r ring1_021', 'mixamorigRightHandRing1'],
-  ['r ring2_022', 'mixamorigRightHandRing2'],
-  ['r ring3_023', 'mixamorigRightHandRing3'],
-  ['r pinky1_024', 'mixamorigRightHandPinky1'],
-  ['r pinky2_025', 'mixamorigRightHandPinky2'],
-  ['r pinky3_026', 'mixamorigRightHandPinky3'],
-  ['l leg_047', 'mixamorigLeftUpLeg'],
-  ['l knee_048', 'mixamorigLeftLeg'],
-  ['l foot_049', 'mixamorigLeftFoot'],
-  ['l toes_050', 'mixamorigLeftToeBase'],
-  ['r leg_051', 'mixamorigRightUpLeg'],
-  ['r knee_052', 'mixamorigRightLeg'],
-  ['r foot_053', 'mixamorigRightFoot'],
-  ['r toes_054', 'mixamorigRightToeBase'],
+  ['l_shoulder_027', 'mixamorigLeftShoulder'],
+  ['l_arm_028', 'mixamorigLeftArm'],
+  ['l_forearm_029', 'mixamorigLeftForeArm'],
+  ['l_hand_030', 'mixamorigLeftHand'],
+  ['l_thumb1_031', 'mixamorigLeftHandThumb1'],
+  ['l_thumb2_032', 'mixamorigLeftHandThumb2'],
+  ['l_thumb3_033', 'mixamorigLeftHandThumb3'],
+  ['l_index1_043', 'mixamorigLeftHandIndex1'],
+  ['l_index2_044', 'mixamorigLeftHandIndex2'],
+  ['l_index3_045', 'mixamorigLeftHandIndex3'],
+  ['l_middle1_040', 'mixamorigLeftHandMiddle1'],
+  ['l_middle2_041', 'mixamorigLeftHandMiddle2'],
+  ['l_middle3_042', 'mixamorigLeftHandMiddle3'],
+  ['l_ring1_037', 'mixamorigLeftHandRing1'],
+  ['l_ring2_038', 'mixamorigLeftHandRing2'],
+  ['l_ring3_039', 'mixamorigLeftHandRing3'],
+  ['l_pinky1_034', 'mixamorigLeftHandPinky1'],
+  ['l_pinky2_035', 'mixamorigLeftHandPinky2'],
+  ['l_pinky3_036', 'mixamorigLeftHandPinky3'],
+  ['r_shoulder_08', 'mixamorigRightShoulder'],
+  ['r_arm_09', 'mixamorigRightArm'],
+  ['r_forearm_010', 'mixamorigRightForeArm'],
+  ['r_hand_011', 'mixamorigRightHand'],
+  ['r_thumb1_012', 'mixamorigRightHandThumb1'],
+  ['r_thumb2_013', 'mixamorigRightHandThumb2'],
+  ['r_thumb3_014', 'mixamorigRightHandThumb3'],
+  ['r_index1_015', 'mixamorigRightHandIndex1'],
+  ['r_index2_016', 'mixamorigRightHandIndex2'],
+  ['r_index3_017', 'mixamorigRightHandIndex3'],
+  ['r_middle1_018', 'mixamorigRightHandMiddle1'],
+  ['r_middle2_019', 'mixamorigRightHandMiddle2'],
+  ['r_middle3_020', 'mixamorigRightHandMiddle3'],
+  ['r_ring1_021', 'mixamorigRightHandRing1'],
+  ['r_ring2_022', 'mixamorigRightHandRing2'],
+  ['r_ring3_023', 'mixamorigRightHandRing3'],
+  ['r_pinky1_024', 'mixamorigRightHandPinky1'],
+  ['r_pinky2_025', 'mixamorigRightHandPinky2'],
+  ['r_pinky3_026', 'mixamorigRightHandPinky3'],
+  ['l_leg_047', 'mixamorigLeftUpLeg'],
+  ['l_knee_048', 'mixamorigLeftLeg'],
+  ['l_foot_049', 'mixamorigLeftFoot'],
+  ['l_toes_050', 'mixamorigLeftToeBase'],
+  ['r_leg_051', 'mixamorigRightUpLeg'],
+  ['r_knee_052', 'mixamorigRightLeg'],
+  ['r_foot_053', 'mixamorigRightFoot'],
+  ['r_toes_054', 'mixamorigRightToeBase'],
 ];
 
 function resolvePublicUrl(fileName: string): string {
@@ -166,7 +166,11 @@ function disposeObjectResources(root: THREE.Object3D): void {
 }
 
 function findObjectByName(root: THREE.Object3D, name: string): THREE.Object3D | null {
-  return root.getObjectByName(name) ?? null;
+  return (
+    root.getObjectByName(name) ??
+    root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(name)) ??
+    null
+  );
 }
 
 function findMixamoBone(fbxRoot: THREE.Object3D, mixamoName: string): THREE.Object3D | null {
@@ -302,23 +306,23 @@ function retargetMixamoClipToTarget(
 
   // Align Cyber character's A-pose arms into Mixamo T-pose (+X left, -X right) for rest-pose matching
   alignLimbToWorldDirection(
-    findObjectByName(probeScene, 'l arm_028'),
-    findObjectByName(probeScene, 'l forearm_029'),
+    findObjectByName(probeScene, 'l_arm_028'),
+    findObjectByName(probeScene, 'l_forearm_029'),
     new THREE.Vector3(1, 0, 0)
   );
   alignLimbToWorldDirection(
-    findObjectByName(probeScene, 'l forearm_029'),
-    findObjectByName(probeScene, 'l hand_030'),
+    findObjectByName(probeScene, 'l_forearm_029'),
+    findObjectByName(probeScene, 'l_hand_030'),
     new THREE.Vector3(1, 0, 0)
   );
   alignLimbToWorldDirection(
-    findObjectByName(probeScene, 'r arm_09'),
-    findObjectByName(probeScene, 'r forearm_010'),
+    findObjectByName(probeScene, 'r_arm_09'),
+    findObjectByName(probeScene, 'r_forearm_010'),
     new THREE.Vector3(-1, 0, 0)
   );
   alignLimbToWorldDirection(
-    findObjectByName(probeScene, 'r forearm_010'),
-    findObjectByName(probeScene, 'r hand_011'),
+    findObjectByName(probeScene, 'r_forearm_010'),
+    findObjectByName(probeScene, 'r_hand_011'),
     new THREE.Vector3(-1, 0, 0)
   );
   probeRoot.updateMatrixWorld(true);
@@ -346,8 +350,8 @@ function retargetMixamoClipToTarget(
   const heightRatio = targetHipsRestWorld.y / Math.max(0.001, sourceHipsRestWorld.y);
 
   // Measure resting ankle/toe floor clearance so running strides stay grounded
-  const lFoot = findObjectByName(probeScene, 'l foot_049');
-  const rFoot = findObjectByName(probeScene, 'r foot_053');
+  const lFoot = findObjectByName(probeScene, 'l_foot_049');
+  const rFoot = findObjectByName(probeScene, 'r_foot_053');
   const restFootY = (() => {
     const p = new THREE.Vector3();
     let minY = Infinity;
