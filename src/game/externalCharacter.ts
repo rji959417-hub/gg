@@ -10,8 +10,15 @@ import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 export const EXTERNAL_CHARACTER_CONFIG = {
   /** Primary visual character model kept in the scene (meshes & materials preserved) */
   primaryModelFile: 'cyberpunk_character.glb',
-  /** Mixamo animation source whose AnimationClip is extracted & retargeted onto the primary model */
-  animationSourceFile: 'Running.fbx',
+  /**
+   * Mixamo animation sources checked in priority order (including "Without Skin" FBX exports).
+   * Its AnimationClip is extracted & retargeted onto the primary GLB character's AnimationMixer.
+   */
+  animationSourceCandidates: [
+    'fast run (2).fbx',
+    'Fast Run (2).fbx',
+    'Running.fbx',
+  ] as readonly string[],
   /** Normalized standing height in meters */
   targetHeight: 1.78,
   /** Extra uniform scale multiplier applied after height normalization */
@@ -118,7 +125,7 @@ function resolvePublicUrl(fileName: string): string {
   const base = import.meta.env.BASE_URL || '/';
   const normalizedBase = base.endsWith('/') ? base : `${base}/`;
   const cleanName = fileName.replace(/^\/+/, '');
-  return `${normalizedBase}${cleanName}`;
+  return `${normalizedBase}${encodeURI(cleanName)}`;
 }
 
 function hasRenderableMeshes(object: THREE.Object3D): boolean {
@@ -160,6 +167,31 @@ function disposeObjectResources(root: THREE.Object3D): void {
 
 function findObjectByName(root: THREE.Object3D, name: string): THREE.Object3D | null {
   return root.getObjectByName(name) ?? null;
+}
+
+function findMixamoBone(fbxRoot: THREE.Object3D, mixamoName: string): THREE.Object3D | null {
+  const suffix = mixamoName.replace(/^mixamorig/i, '').toLowerCase();
+  let matchedBone: THREE.Object3D | null = null;
+  let fallbackObj: THREE.Object3D | null = null;
+
+  fbxRoot.traverse((obj) => {
+    if (matchedBone) return;
+    const normalized = obj.name.replace(/^mixamorig[:_\d]*/i, '').toLowerCase();
+    if (normalized === suffix) {
+      if ((obj as THREE.Bone).isBone) {
+        matchedBone = obj;
+      } else if (!fallbackObj) {
+        fallbackObj = obj;
+      }
+    }
+  });
+
+  return (
+    matchedBone ??
+    fallbackObj ??
+    findObjectByName(fbxRoot, mixamoName) ??
+    findObjectByName(fbxRoot, mixamoName.replace('mixamorig', 'mixamorig:'))
+  );
 }
 
 function alignLimbToWorldDirection(
@@ -242,13 +274,11 @@ function retargetMixamoClipToTarget(
   }
   fbxGroup.updateMatrixWorld(true);
 
-  // Build valid bone pairs (supports both Sketchfab/Cyber naming and identical Mixamo naming)
+  // Build valid bone pairs (supports Sketchfab/Cyber naming + any Mixamo "With/Without Skin" naming)
   const pairs: Array<{ targetBone: THREE.Object3D; sourceBone: THREE.Object3D }> = [];
   for (const [targetName, mixamoName] of CYBER_TO_MIXAMO_BONES) {
     const tBone = findObjectByName(probeScene, targetName);
-    const sBone =
-      findObjectByName(fbxGroup, mixamoName) ??
-      findObjectByName(fbxGroup, mixamoName.replace('mixamorig', 'mixamorig:'));
+    const sBone = findMixamoBone(fbxGroup, mixamoName);
     if (tBone && sBone && tBone.parent) {
       pairs.push({ targetBone: tBone, sourceBone: sBone });
     }
@@ -467,19 +497,38 @@ async function loadFbxFromPublic(
   }
 }
 
+async function loadFirstAvailableFbx(
+  candidates: readonly string[],
+  resourceBase: string
+): Promise<{ group: THREE.Group; animations: THREE.AnimationClip[]; url: string } | null> {
+  for (const candidate of candidates) {
+    const loaded = await loadFbxFromPublic(candidate, resourceBase);
+    if (loaded && loaded.animations.length > 0) {
+      return loaded;
+    }
+    if (loaded) {
+      disposeObjectResources(loaded.group);
+    }
+  }
+  return null;
+}
+
 export async function loadExternalCharacterTemplate(): Promise<LoadedExternalCharacterTemplate | null> {
   const base = import.meta.env.BASE_URL || '/';
   const resourceBase = base.endsWith('/') ? base : `${base}/`;
 
   // 1. Load primary Cyber character GLB (keeps all Cyber meshes & textures intact in scene)
   const primaryGlb = await loadGltfFromPublic(EXTERNAL_CHARACTER_CONFIG.primaryModelFile, resourceBase);
-  const animFbx = await loadFbxFromPublic(EXTERNAL_CHARACTER_CONFIG.animationSourceFile, resourceBase);
+  const animFbx = await loadFirstAvailableFbx(
+    EXTERNAL_CHARACTER_CONFIG.animationSourceCandidates,
+    resourceBase
+  );
 
   if (primaryGlb) {
     const baseFacingRotationY = detectBaseFacingRotationY(primaryGlb.scene);
     const animations = [...primaryGlb.animations];
 
-    // 2. Extract AnimationClip from Running.fbx & retarget onto cyberpunk_character.glb skeleton
+    // 2. Extract AnimationClip from fast run (2).fbx / Running.fbx & retarget onto cyberpunk_character.glb
     if (animFbx && animFbx.animations.length > 0) {
       const sourceRunClip =
         animFbx.animations.find((c) => /run|sprint|mixamo/i.test(c.name)) ?? animFbx.animations[0];
@@ -493,7 +542,7 @@ export async function loadExternalCharacterTemplate(): Promise<LoadedExternalCha
       if (retargetedRun) {
         animations.push(retargetedRun);
       }
-      // Dispose FBX mesh/material resources immediately—only its retargeted AnimationClip is kept
+      // Dispose FBX resources immediately—only its retargeted AnimationClip is kept
       disposeObjectResources(animFbx.group);
     }
 
@@ -621,12 +670,16 @@ export function instantiateExternalCharacter(
     if (activeKey === resolvedKey) return;
 
     const prevAction = activeKey ? actions[activeKey] : undefined;
+    if (prevAction === nextAction) {
+      activeKey = resolvedKey;
+      return;
+    }
     nextAction.reset();
     nextAction.enabled = true;
     nextAction.setEffectiveWeight(1);
     nextAction.play();
 
-    if (prevAction && prevAction !== nextAction) {
+    if (prevAction) {
       prevAction.crossFadeTo(nextAction, 0.16, true);
     }
     activeKey = resolvedKey;
